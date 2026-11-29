@@ -348,3 +348,664 @@ local function hexToDecimalTable(hexString)
     end
     return decTable
 end
+
+-- ========================================================
+-- FUNGSI BYPASS & INISIALISASI AWAL
+-- ========================================================
+function bypass()
+    gg.setRanges(gg.REGION_CODE_APP)
+    gg.clearResults()
+
+    gg.searchNumber("-46085144", gg.TYPE_DWORD)
+    local hasil1 = gg.getResults(100000)
+
+    if #hasil1 == 0 then
+        gg.clearResults()
+        return false
+    end
+
+    local offsetList = {}
+    for _, v in ipairs(hasil1) do
+        offsetList[#offsetList + 1] = {address = v.address - 0x668, flags = gg.TYPE_DWORD}
+    end
+
+    gg.loadResults(offsetList)
+    gg.refineNumber("-788020225", gg.TYPE_DWORD)
+    local hasil2 = gg.getResults(100000)
+
+    if #hasil2 == 0 then
+        gg.clearResults()
+        return false
+    end
+
+    local alamatTarget = {}
+    for _, v in ipairs(hasil2) do
+        alamatTarget[#alamatTarget + 1] = v.address
+    end
+
+    local editList = {}
+    for _, addr in ipairs(alamatTarget) do
+        editList[#editList + 1] = {address = addr, flags = gg.TYPE_BYTE, value = 95}
+    end
+    gg.setValues(editList)
+
+    local nilaiOffset = {
+        [1]=0, [2]=0, [3]=-7, [4]=-88, [5]=1, [6]=-128, [7]=82, [8]=72, [9]=12, [10]=0,
+        [11]=-71, [12]=-32, [13]=3, [14]=2, [15]=-86, [16]=-64, [17]=3, [18]=95, [19]=-42
+    }
+
+    local semuaEdit = {}
+    for _, addr in ipairs(alamatTarget) do
+        for i = 1, 19 do
+            semuaEdit[#semuaEdit + 1] = {address = addr + i, flags = gg.TYPE_BYTE, value = nilaiOffset[i]}
+        end
+    end
+
+    gg.setValues(semuaEdit)
+    gg.clearResults()
+    return true
+end
+
+function bypass2()
+    gg.setRanges(gg.REGION_CODE_APP)
+    gg.clearResults()
+
+    gg.searchNumber("h53 E2 94 FF 43 05 D1 E9 23 0E 6D FD 7B 0F A9 FC 6F 10 A9 FA 67 11 A9", gg.TYPE_BYTE)
+    gg.refineNumber("hFF 43 05 D1 E9 23 0E 6D FD 7B 0F A9 FC 6F 10 A9 FA 67 11 A9", gg.TYPE_BYTE)
+    
+    local res = gg.getResults(100)
+    if #res == 0 then
+        gg.clearResults()
+        return false
+    end
+
+    gg.editAll("h5F 00 00 F9 A8 01 80 52 48 0C 00 B9 E0 03 02 AA C0 03 5F D6", gg.TYPE_BYTE)
+    gg.clearResults()
+    return true
+end
+
+function goodbye()
+    gg.setVisible(false)
+    gg.alert(
+        "╔══════════════════════════════╗\n" ..
+        "║   ANTRAXIA FULL ACCESS v1.1  ║\n" ..
+        "╠══════════════════════════════╣\n" ..
+        "║ Terima kasih telah           ║\n" ..
+        "║ menggunakan script ini.      ║\n" ..
+        "╚══════════════════════════════╝"
+    )
+    os.exit()
+end
+
+function pilihMemory()
+    gg.setVisible(false)
+    local mem = gg.choice({
+        "  ▸  Ca (C++ alloc)",
+        "  ▸  Other",
+        "  ▸  Exit"
+    }, nil, "PILIH MEMORY - ANTRAXIA")
+
+    if mem == 1 then
+        MEMORY_RANGE = gg.REGION_C_ALLOC
+        gg.setRanges(gg.REGION_C_ALLOC)
+        MEMORY_NAME = "Ca"
+        gg.toast("[OK] Memory diatur ke Ca")
+        menuUtama()
+    elseif mem == 2 then
+        MEMORY_RANGE = gg.REGION_OTHER
+        gg.setRanges(gg.REGION_OTHER)
+        MEMORY_NAME = "Other"
+        gg.toast("[OK] Memory diatur ke Other")
+        menuUtama()
+    elseif mem == 3 then
+        goodbye()
+    else
+        return
+    end
+end
+
+-- ========================================================
+-- FITUR GAMEPLAY
+-- ========================================================
+function autoWin()
+    gg.setRanges(gg.REGION_CODE_APP)
+    gg.clearResults()
+    gg.searchNumber("hAA BF EE 0C 94 A0 1E 00 36", gg.TYPE_BYTE)
+    gg.refineNumber("54", gg.TYPE_BYTE)
+
+    local r = gg.getResults(1)
+    if r ~= nil and #r > 0 then
+        r[1].value = "53"
+        r[1].freeze = false
+        gg.setValues(r)
+        gg.toast("[OK] Bypass Auto Win Aktif")
+    else
+        gg.toast("[!] Target Auto Win tidak ditemukan")
+    end
+    
+    gg.clearResults()
+    gg.sleep(500)
+end
+
+function dummyEnemy()
+    gg.setVisible(false)
+    if dummyActive then
+        if not dummyAddresses or #dummyAddresses == 0 then
+            dummyActive = false
+            gg.toast("[!] Gagal restore: Data kosong")
+            gameplayMenu()
+            return false
+        end
+        local listRevert = {}
+        for _, v in ipairs(dummyAddresses) do
+            if v and v ~= 0 then
+                listRevert[#listRevert + 1] = {address=v, flags=gg.TYPE_DWORD, value=905969920}
+            end
+        end
+        local ok = pcall(function() gg.setValues(listRevert) end)
+        gg.clearResults()
+        
+        dummyActive = false
+        dummyAddresses = {}
+        if ok then
+            gg.alert("[OK] Dummy Enemy dimatikan (OFF)")
+        else
+            gg.toast("[X] Gagal mematikan Dummy")
+        end
+        gameplayMenu()
+        return ok
+    end
+
+    gg.setRanges(gg.REGION_CODE_APP)
+    gg.toast("Mencari Dummy Enemy...")
+    gg.clearResults()
+    
+    gg.searchNumber("335544379", gg.TYPE_DWORD)
+    local hasil1 = gg.getResults(100000)
+    if #hasil1 == 0 then 
+        gg.toast("[X] Dummy gagal: Search 1 kosong")
+        gameplayMenu()
+        return false 
+    end
+
+    local offset1 = {}
+    for _, v in ipairs(hasil1) do 
+        offset1[#offset1+1] = {address=v.address - 0x1C, flags=gg.TYPE_DWORD} 
+    end
+    gg.loadResults(offset1)
+    
+    gg.refineNumber("905969920", gg.TYPE_DWORD)
+    local hasilFinal = gg.getResults(100000)
+    if #hasilFinal == 0 then 
+        gg.toast("[X] Dummy gagal: Refine kosong")
+        gameplayMenu()
+        return false 
+    end
+
+    dummyAddresses = {}
+    local listEdit = {}
+    for _, v in ipairs(hasilFinal) do
+        if v.address and v.address ~= 0 then
+            dummyAddresses[#dummyAddresses+1] = v.address
+            listEdit[#listEdit+1] = {address=v.address, flags=gg.TYPE_DWORD, value=905969921}
+        end
+    end
+
+    local ok = pcall(function() gg.setValues(listEdit) end)
+    gg.clearResults()
+    if not ok then
+        dummyAddresses = {}
+        gg.toast("[X] Dummy gagal: Gagal setValues")
+        gameplayMenu()
+        return false
+    end
+    
+    dummyActive = true
+    gg.alert("[OK] Dummy Enemy Aktif (ON)")
+    gameplayMenu()
+    return true
+end
+
+function fastWin()
+    gg.setVisible(false)
+    if fastWinActive then
+        if not fastWinAddresses or #fastWinAddresses == 0 then
+            fastWinActive = false
+            gg.toast("[!] Gagal restore Fast Win: Data kosong")
+            gameplayMenu()
+            return false
+        end
+        
+        local listRevert = {}
+        for _, addr in ipairs(fastWinAddresses) do
+            if addr and addr ~= 0 then
+                listRevert[#listRevert + 1] = {address=addr, flags=gg.TYPE_DOUBLE, value=1573.12}
+            end
+        end
+        
+        local ok = pcall(function() gg.setValues(listRevert) end)
+        gg.clearResults()
+        
+        fastWinActive = false
+        fastWinAddresses = {}
+        if ok then
+            gg.alert("[OK] Fast Win dimatikan (OFF)")
+        else
+            gg.toast("[X] Gagal mematikan Fast Win")
+        end
+        gameplayMenu()
+        return ok
+    end
+
+    gg.setRanges((MEMORY_RANGE or gg.REGION_C_ALLOC) | gg.REGION_ANONYMOUS)
+    gg.clearResults()
+    gg.toast("Mencari Fast Win...")
+    gg.searchNumber("1573.12", gg.TYPE_DOUBLE)
+    local hasil1573 = gg.getResults(100000)
+
+    if #hasil1573 == 0 then
+        gg.clearResults()
+        gg.alert("[X] Fast Win value 1573.12 tidak ditemukan!\nAktifkan saat berada di dalam pertandingan.")
+        gameplayMenu()
+        return false
+    end
+
+    fastWinAddresses = {}
+    local listEdit = {}
+    for _, v in ipairs(hasil1573) do
+        if v.address and v.address ~= 0 then
+            fastWinAddresses[#fastWinAddresses + 1] = v.address
+            listEdit[#listEdit + 1] = {
+                address = v.address,
+                flags = gg.TYPE_DOUBLE,
+                value = 1500
+            }
+        end
+    end
+
+    local ok = pcall(function() gg.setValues(listEdit) end)
+    gg.clearResults()
+    if not ok then
+        fastWinAddresses = {}
+        gg.toast("[X] Fast Win gagal: Gagal setValues")
+        gameplayMenu()
+        return false
+    end
+
+    fastWinActive = true
+    gg.alert("[OK] FAST WIN AKTIF (ON)")
+    gameplayMenu()
+    return true
+end
+
+-- ========================================================
+-- UID MENU
+-- ========================================================
+local function uidToHexPattern(uid)
+    local out = {}
+    for i = 1, #uid do
+        out[#out + 1] = string.format("%02X", string.byte(uid, i))
+    end
+    return "h " .. table.concat(out, " ")
+end
+
+local function writeAsciiAt(address, oldLen, newText)
+    local writes = {}
+    local n = math.min(oldLen, #newText)
+    for i = 1, n do
+        writes[#writes + 1] = {address = address + (i - 1), flags = gg.TYPE_BYTE, value = string.byte(newText, i)}
+    end
+    for i = n + 1, oldLen do
+        writes[#writes + 1] = {address = address + (i - 1), flags = gg.TYPE_BYTE, value = 0}
+    end
+    if #writes > 0 then gg.setValues(writes) end
+end
+
+local function uidRequiresLeadingSpace(uid)
+    if type(uid) ~= "string" then return false, "" end
+    if uid:sub(1,1) ~= " " then return false, uid end
+    local cleaned = uid:gsub("^%s+", "")
+    return cleaned ~= "", cleaned
+end
+
+local function uidPasteWarning()
+    gg.alert("[!] PERINGATAN:\nTekan SPASI dulu di kolom input sebelum menempelkan (paste) UID kamu!")
+end
+
+local function searchExactUID(uid)
+    if not uid or uid == "" then return nil end
+    gg.clearResults()
+    gg.searchNumber(uidToHexPattern(uid), gg.TYPE_BYTE, false, gg.SIGN_EQUAL, 0, -1, 0)
+    local count = gg.getResultCount()
+    if count <= 0 then return nil end
+
+    local r = gg.getResults(count)
+    local bytes = {}
+    for _, v in ipairs(r) do
+        bytes[v.address] = true
+    end
+
+    local starts = {}
+    local n = #uid
+    for _, v in ipairs(r) do
+        local start = v.address
+        local ok = true
+        for i = 0, n - 1 do
+            if not bytes[start + i] then ok = false; break end
+        end
+        if ok then starts[#starts + 1] = start end
+    end
+    table.sort(starts)
+    if #starts == 0 then return nil end
+    return starts[1], #starts, starts
+end
+
+local function uidCustom()
+    local copied = gg.prompt({"Salin UID kamu\n[!] Tekan SPASI dulu, lalu tempel:"}, {" "}, {"text"})
+    if not copied or not copied[1] or copied[1] == "" then return end
+    local rawUID = tostring(copied[1])
+    local okSpace, oldUID = uidRequiresLeadingSpace(rawUID)
+    if not okSpace then uidPasteWarning(); return end
+    local addr, count, addresses = searchExactUID(oldUID)
+    if not addr then
+        gg.clearResults()
+        showFeatureFailure("UID")
+        return
+    end
+    gg.clearResults()
+    local newUID = gg.prompt({"Masukkan UID baru (maksimal " .. #oldUID .. " karakter):"}, {"ANTRAXIA777"}, {"text"})
+    if not newUID or not newUID[1] then return end
+    newUID = tostring(newUID[1])
+    if newUID == "" or #newUID > #oldUID then
+        showFeatureFailure("UID")
+        return
+    end
+    local writeOK = true
+    for _, a in ipairs(addresses or {addr}) do
+        local ok = pcall(function() writeAsciiAt(a, #oldUID, newUID) end)
+        if not ok then writeOK = false; break end
+    end
+    gg.clearResults()
+    if not writeOK then
+        showFeatureFailure("UID")
+        return
+    end
+    gg.alert("[OK] UID berhasil diubah!")
+end
+
+local function uidHide()
+    local copied = gg.prompt({"Salin UID kamu\n[!] Tekan SPASI dulu, lalu tempel:"}, {" "}, {"text"})
+    if not copied or not copied[1] or copied[1] == "" then return end
+    local rawUID = tostring(copied[1])
+    local okSpace, oldUID = uidRequiresLeadingSpace(rawUID)
+    if not okSpace then uidPasteWarning(); return end
+    local addr, count, addresses = searchExactUID(oldUID)
+    if not addr then
+        gg.clearResults()
+        showFeatureFailure("UID")
+        return
+    end
+    gg.clearResults()
+    local writeOK = true
+    for _, a in ipairs(addresses or {addr}) do
+        local ok = pcall(function() writeAsciiAt(a, #oldUID, "") end)
+        if not ok then writeOK = false; break end
+    end
+    gg.clearResults()
+    if not writeOK then
+        showFeatureFailure("UID")
+        return
+    end
+    gg.alert("[OK] Hide UID selesai!")
+end
+
+function menuUID()
+    while true do
+        local m = gg.choice({
+            "  ▸  Custom UID",
+            "  ▸  Hide UID",
+            "  ▸  Kembali"
+        }, nil, "UID MENU - ANTRAXIA")
+        if m == nil or m == 3 then return end
+        if m == 1 then uidCustom() elseif m == 2 then uidHide() end
+    end
+end
+
+function menuSkill()
+    gg.clearResults()
+    gg.setVisible(false)
+
+    local menu = gg.choice({
+        "  ▸  Sanghyeon (Safe Mode)",
+        "  ▸  Kembali"
+    }, nil, "UNLIMITED SKILL MENU")
+    
+    if menu == 1 then
+        unlimitedSkillSangHyeon()
+    elseif menu == 2 then
+        gameplayMenu()
+    end
+end
+
+-- ========================================================
+-- MENU GAMEPLAY (SEMUA TOMBOL AKTIF & BEBAS BUG)
+-- ========================================================
+function gameplayMenu()
+    gg.setVisible(false)
+    
+    local statusDummy = dummyActive and "ON" or "OFF"
+    local labelDummy = "  ▸  Dummy Enemy [" .. statusDummy .. "]"
+    
+    local statusFastWin = fastWinActive and "ON" or "OFF"
+    local labelFastWin = "  ▸  Fast Win [" .. statusFastWin .. "]"
+
+    local menu = gg.choice({
+        labelDummy,
+        labelFastWin,
+        "  ▸  Edit Score",
+        "  ▸  Speed Hack",
+        "  ▸  Backup / Restore Skill",
+        "  ▸  Unlimited Skill Character",
+        "  ▸  Kembali"
+    }, nil, "GAMEPLAY MENU - FULL ACCESS")
+
+    if menu == 1 then dummyEnemy()
+    elseif menu == 2 then fastWin()
+    elseif menu == 3 then EditScoreMenu()
+    elseif menu == 4 then speedHack()
+    elseif menu == 5 then menuBackupSkill()
+    elseif menu == 6 then menuSkill()
+    elseif menu == 7 then menuUtama()
+    else return end
+end
+
+-- ========================================================
+-- SISTEM EDIT SCORE
+-- ========================================================
+local savedTeamScoreAddress = nil
+local savedOpponentScoreAddress = nil
+local scoreSearchDone = { team = false, opponent = false }
+local scoreEditInfoShown = false
+local resumeScorePage = nil
+
+local function searchNewCommonBase()
+    gg.clearResults()
+    local searchRange = (MEMORY_RANGE or gg.REGION_C_ALLOC) | gg.REGION_ANONYMOUS
+    gg.setRanges(searchRange)
+    gg.toast("Mencari base address skor...")
+    gg.searchNumber("91", gg.TYPE_DOUBLE)
+
+    local count = gg.getResultCount()
+    if count == 0 then
+        gg.clearResults()
+        return nil
+    end
+
+    local results = gg.getResults(count)
+    local savedFirstSearch = {}
+    for i, r in ipairs(results) do
+        savedFirstSearch[i] = { address = r.address, flags = gg.TYPE_DOUBLE, value = r.value }
+    end
+
+    local offsetResults = {}
+    for i, r in ipairs(savedFirstSearch) do
+        offsetResults[i] = { address = r.address - 0x10, flags = gg.TYPE_DOUBLE, value = r.value }
+    end
+
+    gg.loadResults(offsetResults)
+    gg.refineNumber("115", gg.TYPE_DOUBLE)
+
+    local refinedCount = gg.getResultCount()
+    if refinedCount == 0 then
+        gg.clearResults()
+        return nil
+    end
+
+    local refinedResults = gg.getResults(refinedCount)
+    local lastResult = refinedResults[refinedCount]
+    return lastResult.address
+end
+
+local function verifyDoubleScore(address, expected)
+    if not address then return false end
+    local ok, values = pcall(function()
+        return gg.getValues({{address=address, flags=gg.TYPE_DOUBLE}})
+    end)
+    if not ok or type(values) ~= "table" or not values[1] then return false end
+    local actual = tonumber(values[1].value)
+    local want = tonumber(expected)
+    return actual ~= nil and want ~= nil and math.abs(actual - want) < 0.000001
+end
+
+function editScoreSearch(kind)
+    if scoreSearchDone[kind] then
+        gg.alert("[!] Kamu sudah melakukan pencarian skor untuk kategori ini!")
+        return false
+    end
+
+    gg.clearResults()
+    gg.toast("Searching score...")
+
+    local baseAddress = searchNewCommonBase()
+    if baseAddress == nil then
+        gg.alert("[X] Gagal: Base address skor tidak ditemukan!")
+        return false
+    end
+
+    local offset = (kind == "team") and -0x250 or -0x260
+    local targetAddress = baseAddress + offset
+
+    if kind == "team" then
+        savedTeamScoreAddress = targetAddress
+    else
+        savedOpponentScoreAddress = targetAddress
+    end
+
+    scoreSearchDone[kind] = true
+    gg.clearResults()
+    gg.alert("[OK] Alamat skor ditemukan!")
+    return true
+end
+
+function editScoreSet(kind, value)
+    local address = (kind == "team") and savedTeamScoreAddress or savedOpponentScoreAddress
+    if address == nil then
+        gg.alert("[X] Lakukan Search skor terlebih dahulu!")
+        return false
+    end
+
+    local n = tonumber(value)
+    if n == nil then
+        gg.toast("[X] Skor tidak valid.")
+        return false
+    end
+
+    local ok = pcall(function() gg.setValues({{address = address, flags = gg.TYPE_DOUBLE, value = n}}) end)
+    gg.clearResults()
+    
+    if not ok or not verifyDoubleScore(address, n) then
+        gg.alert("[X] Gagal mengubah skor!")
+        return false
+    end
+    
+    gg.toast("[OK] Skor diubah ke " .. tostring(n))
+    resumeScorePage = kind
+    return true
+end
+
+function menuScoreTeam()
+    while true do
+        local c = gg.choice({
+            "  ▸  Search for scores",
+            "  ▸  Change to 4",
+            "  ▸  Change to 7",
+            "  ▸  Change to 11",
+            "  ▸  Change to 14",
+            "  ▸  Custom edit",
+            "  ▸  Reset Search",
+            "  ▸  Return"
+        }, nil, "EDIT SCORE TEAM")
+
+        if c == nil then return "cancel_team" end
+        if c == 8 then return "return" end
+        if c == 1 then editScoreSearch("team")
+        elseif c == 2 then if editScoreSet("team", 4) then return "score_changed" end
+        elseif c == 3 then if editScoreSet("team", 7) then return "score_changed" end
+        elseif c == 4 then if editScoreSet("team", 11) then return "score_changed" end
+        elseif c == 5 then if editScoreSet("team", 14) then return "score_changed" end
+        elseif c == 6 then
+            local p = gg.prompt({"Custom Score Team"}, {1}, {"number"})
+            if p and editScoreSet("team", p[1]) then return "score_changed" end
+        elseif c == 7 then
+            savedTeamScoreAddress = nil
+            scoreSearchDone.team = false
+            gg.toast("[OK] Data pencarian skor tim direset.")
+        end
+    end
+end
+
+function menuScoreOpponent()
+    while true do
+        local c = gg.choice({
+            "  ▸  Search for scores",
+            "  ▸  Custom edit",
+            "  ▸  Reset Search",
+            "  ▸  Return"
+        }, nil, "EDIT SCORE LAWAN")
+
+        if c == nil then return "cancel_opponent" end
+        if c == 4 then return "return" end
+        if c == 1 then editScoreSearch("opponent")
+        elseif c == 2 then
+            local p = gg.prompt({"Custom Score Lawan"}, {1}, {"number"})
+            if p and editScoreSet("opponent", p[1]) then return "score_changed" end
+        elseif c == 3 then
+            savedOpponentScoreAddress = nil
+            scoreSearchDone.opponent = false
+            gg.toast("[OK] Data pencarian skor lawan direset.")
+        end
+    end
+end
+
+function EditScoreMenu()
+    if not scoreEditInfoShown then
+        gg.alert("[i] Perhatian:\nGunakan Edit Score saat salah satu tim sudah mendapat minimal 1 poin, tekan TIME OUT, lalu lakukan Search.")
+        scoreEditInfoShown = true
+    end
+
+    while true do
+        local c = gg.choice({
+            "  ▸  Skor Team",
+            "  ▸  Skor Lawan / Against",
+            "  ▸  Return"
+        }, nil, "EDIT SCORE")
+
+        if c == nil then return end
+        if c == 3 then
+            resumeScorePage = nil
+            return
+        end
+        if c == 1 then
+            local result = menuScoreTeam()
+            if result == "score_changed" then resumeScorePage = nil return
+            elseif result == "cancel_team" then resumeScorePage = 
